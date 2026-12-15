@@ -218,13 +218,14 @@ func feederKit(eye vec) (*site, view) {
 		tag{text: "SWG-01", at: vec{sx0, sy0 + 0.9, 1.85}, along: vec{sx0, sy0 + 1.9, 1.85}})
 	v.markers = []marker{{6, vec{9.4, runY, level}}}
 	v.callouts = []callout{
-		{names.genset, vec{1.2, 7.2, top + 0.4}, 0, -80},
+		{names.genset, vec{1.2, 7.2, top + 0.4}, 0, -52},
 		{names.switchgear, vec{sx1 - 0.5, sy0 + 0.9, sTop + 0.08}, 70, -34},
 		{"Lugs fitted, ready\nto land on the bus", vec{gearX, sy0 + 0.14, 1.05}, 262, 86},
 		{"Marked at\nboth ends", vec{gearX + spacing, 4.4, level}, 190, 80},
 		{"Cut to length\nfor this run", vec{10.4, runY - spacing, level}, 60, 130},
 		{"One reel for\neach genset", vec{reelX + 1.12, reelY - 0.3, 0.5}, 150, 40},
 	}
+	v.legend = caption(6, 96, 226, 600)
 	return s, v
 }
 
@@ -358,10 +359,11 @@ func wiringKit(eye vec) (*site, view) {
 	v.tags = append(v.tags, tag{text: "X1", at: vec{strip0 + blocks*pitch/2, stripFront, 0.39}, along: vec{strip0 + 1, stripFront, 0.39}})
 	v.markers = []marker{{7, vec{x1, y0, h}}}
 	v.callouts = []callout{
-		{names.compartment, vec{x1, y0 + 0.15, 0.95}, 110, -24},
+		{names.compartment, vec{x1, y0 + 0.15, 0.95}, 110, 30},
 		{"Terminal strip X1", vec{strip0 + blocks*pitch - 0.02, stripFront, 0.4}, 190, -10},
 		{"Each wire cut\nto its length", vec{mid, ky, lie}, 70, 105},
 		{"Wire ID on\nboth ends", vec{kx1 - 0.015, ky - 2.5*fan, lie}, 80, 46},
 	}
+	v.legend = caption(7, 672, 222, 540)
 	return s, v
 }

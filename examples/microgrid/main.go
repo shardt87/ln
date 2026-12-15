@@ -738,7 +738,74 @@ type view struct {
 	markers  []marker
 	tags     []tag
 	note     bool    // whether interface 9 gets its note in the corner
+	legend   legend  // drawn if it has rows
 	spread   float64 // scales the callouts' offsets
+}
+
+// A legend is a box that says what the numbers on a drawing stand for.
+type legend struct {
+	title   string
+	rows    []legendRow
+	x, y, w float64 // its top left corner and its width, in page units
+}
+
+type legendRow struct {
+	n            int
+	text, detail string // the detail goes on a second line, smaller
+}
+
+const (
+	legendSize  = 20.0
+	legendSmall = 16.0                           // the size of a row's detail
+	legendPad   = 14.0                           // inside the box
+	legendTitle = 32.0                           // the height of the title's line
+	legendIn    = legendPad + 2*badgeRadius + 12 // where the text starts
+)
+
+func (r legendRow) height() float64 {
+	if r.detail != "" {
+		return 54
+	}
+	return 34
+}
+
+func (l legend) height() float64 {
+	h := 2 * legendPad
+	if l.title != "" {
+		h += legendTitle
+	}
+	for _, r := range l.rows {
+		h += r.height()
+	}
+	return h
+}
+
+// What is known about the cable at an interface: what it is, and a line of
+// detail. The table is empty here, which leaves the cable lists off the
+// drawings; a file added to the package can fill it in its init.
+type cableNote struct{ kind, detail string }
+
+var cables = map[int]cableNote{}
+
+// siteLegend lists the cable at each interface, top right of a slide.
+func siteLegend() legend {
+	const w = 400
+	l := legend{title: "Cable at each interface", x: pageWidth - 60 - w, y: 60, w: w}
+	for n := 1; n < noteNumber; n++ {
+		if c, ok := cables[n]; ok {
+			l.rows = append(l.rows, legendRow{n: n, text: c.kind})
+		}
+	}
+	return l
+}
+
+// caption is a legend of one line, for a close-up of a single interface.
+func caption(n int, x, y, w float64) legend {
+	c, ok := cables[n]
+	if !ok {
+		return legend{}
+	}
+	return legend{rows: []legendRow{{n, c.kind, c.detail}}, x: x, y: y, w: w}
 }
 
 // siteView is what is written on the site. The offsets are set by eye for
@@ -830,6 +897,7 @@ func (s *site) render(cam camera, v view, width, height float64, fit frame, step
 	}
 	onPage := func(p vec) vec { return toPage.MulPosition(cam.matrix.MulPositionW(p)) }
 	d.view.note = v.note
+	d.view.legend = v.legend
 	for _, c := range v.callouts {
 		c.at, c.dx, c.dy = onPage(c.at), c.dx*v.spread, c.dy*v.spread
 		d.view.callouts = append(d.view.callouts, c)
@@ -1001,6 +1069,28 @@ func (d drawing) writeSVG(name string, o options) error {
 			fmt.Fprintf(&b, `<text x="%g" y="%.2f" fill="%s" font-size="%g">%s</text>`+"\n",
 				x+noteIn, y+noteH/2+14+baseline(detailSize), detailGrey, detailSize, html.EscapeString(noteDetail))
 		}
+		if l := d.view.legend; len(l.rows) > 0 {
+			fmt.Fprintf(&b, `<rect x="%g" y="%g" width="%g" height="%g" rx="10" fill="%s" stroke="%s" stroke-width="1.2"/>`+"\n",
+				l.x, l.y, l.w, l.height(), noteGrey, ink)
+			y := l.y + legendPad
+			if l.title != "" {
+				fmt.Fprintf(&b, `<text x="%g" y="%.2f" fill="%s" font-size="%g" font-weight="bold">%s</text>`+"\n",
+					l.x+legendPad, y+legendTitle/2-3+baseline(legendSize), ink, legendSize, html.EscapeString(l.title))
+				y += legendTitle
+			}
+			for _, r := range l.rows {
+				mid := y + r.height()/2
+				badge(r.n, l.x+legendPad+badgeRadius, mid)
+				if r.detail != "" {
+					fmt.Fprintf(&b, `<text x="%g" y="%.2f" fill="%s" font-size="%g">%s</text>`+"\n",
+						l.x+legendIn, mid+14+baseline(legendSmall), detailGrey, legendSmall, html.EscapeString(r.detail))
+					mid -= 11
+				}
+				fmt.Fprintf(&b, `<text x="%g" y="%.2f" fill="%s" font-size="%g" font-weight="bold">%s</text>`+"\n",
+					l.x+legendIn, mid+baseline(legendSize), ink, legendSize, html.EscapeString(r.text))
+				y += r.height()
+			}
+		}
 		b.WriteString("</g>\n")
 	}
 	b.WriteString("</svg>\n")
@@ -1140,6 +1230,34 @@ func (d drawing) writePNG(name string, o options, k float64) error {
 		face(regular, detailSize)
 		dc.DrawString(noteDetail, (x+noteIn)*k, (y+noteH/2+14+baseline(detailSize))*k)
 	}
+	if l := d.view.legend; len(l.rows) > 0 {
+		dc.DrawRoundedRectangle(l.x*k, l.y*k, l.w*k, l.height()*k, 10*k)
+		dc.SetHexColor(noteGrey)
+		dc.FillPreserve()
+		dc.SetHexColor(ink)
+		dc.SetLineWidth(1.2 * k)
+		dc.Stroke()
+		y := l.y + legendPad
+		if l.title != "" {
+			face(bold, legendSize)
+			dc.DrawString(l.title, (l.x+legendPad)*k, (y+legendTitle/2-3+baseline(legendSize))*k)
+			y += legendTitle
+		}
+		for _, r := range l.rows {
+			mid := y + r.height()/2
+			badge(r.n, l.x+legendPad+badgeRadius, mid)
+			if r.detail != "" {
+				dc.SetHexColor(detailGrey)
+				face(regular, legendSmall)
+				dc.DrawString(r.detail, (l.x+legendIn)*k, (mid+14+baseline(legendSmall))*k)
+				mid -= 11
+			}
+			dc.SetHexColor(ink)
+			face(bold, legendSize)
+			dc.DrawString(r.text, (l.x+legendIn)*k, (mid+baseline(legendSize))*k)
+			y += r.height()
+		}
+	}
 	return dc.SavePNG(name)
 }
 
@@ -1203,6 +1321,7 @@ func main() {
 	// The same site with the cable picked out, sized for a slide.
 	v := siteView()
 	v.spread = 0.88
+	v.legend = siteLegend()
 	write(s.render(cam, v, pageWidth, pageHeight, onSlide, 0.04), "microgrid-cables", options{annotated: true, cabled: true})
 
 	// The close-ups, from the same direction and much nearer.
