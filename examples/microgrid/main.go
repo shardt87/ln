@@ -737,7 +737,6 @@ type view struct {
 	callouts []callout
 	markers  []marker
 	tags     []tag
-	note     bool    // whether interface 9 gets its note in the corner
 	legend   legend  // drawn if it has rows
 	spread   float64 // scales the callouts' offsets
 }
@@ -824,22 +823,9 @@ func siteView() view {
 			{8, vec{serviceX, 41, 0}},                           // switchgear to customer
 			{8, vec{80, utilityRun, 0}},                         // switchgear to utility
 		},
-		note:   true,
 		spread: 1,
 	}
 }
-
-// Interface 9 runs everywhere, so it gets a note in the corner of the page
-// in place of a marker. The note is set in from the bottom right corner.
-const (
-	noteNumber        = 9
-	noteTitle         = "Controls, communications & grounding"
-	noteDetail        = "300/600 V / 24 VDC  •  control & instrumentation cable  •  bare Cu grounding"
-	noteW, noteH      = 624.0, 68.0
-	noteRight         = 60.0
-	noteBottom        = 46.0
-	noteBadge, noteIn = 32.0, 60.0 // how far in the badge and the text sit
-)
 
 // A frame is the part of the page a drawing is fitted to.
 type frame struct {
@@ -884,7 +870,6 @@ func (s *site) render(cam camera, v view, width, height float64, fit frame, step
 		d.cables[i].path = d.cables[i].path.Transform(toPage)
 	}
 	onPage := func(p vec) vec { return toPage.MulPosition(cam.matrix.MulPositionW(p)) }
-	d.view.note = v.note
 	d.view.legend = v.legend
 	for _, c := range v.callouts {
 		c.at, c.dx, c.dy = onPage(c.at), c.dx*v.spread, c.dy*v.spread
@@ -1047,16 +1032,6 @@ func (d drawing) writeSVG(name string, o options) error {
 		for _, m := range d.view.markers {
 			badge(m.n, m.at.X, m.at.Y)
 		}
-		if d.view.note {
-			x, y := d.width-noteRight-noteW, d.height-noteBottom-noteH
-			fmt.Fprintf(&b, `<rect x="%g" y="%g" width="%g" height="%g" rx="10" fill="%s" stroke="%s" stroke-width="1.2"/>`+"\n",
-				x, y, noteW, noteH, noteGrey, ink)
-			badge(noteNumber, x+noteBadge, y+noteH/2)
-			fmt.Fprintf(&b, `<text x="%g" y="%.2f" fill="%s" font-size="%g" font-weight="bold">%s</text>`+"\n",
-				x+noteIn, y+noteH/2-11+baseline(nameSize-2), ink, nameSize-2, html.EscapeString(noteTitle))
-			fmt.Fprintf(&b, `<text x="%g" y="%.2f" fill="%s" font-size="%g">%s</text>`+"\n",
-				x+noteIn, y+noteH/2+14+baseline(detailSize), detailGrey, detailSize, html.EscapeString(noteDetail))
-		}
 		if l := d.view.legend; len(l.rows) > 0 {
 			fmt.Fprintf(&b, `<rect x="%g" y="%g" width="%g" height="%g" rx="10" fill="%s" stroke="%s" stroke-width="1.2"/>`+"\n",
 				l.x, l.y, l.w, l.height(), noteGrey, ink)
@@ -1201,22 +1176,6 @@ func (d drawing) writePNG(name string, o options, k float64) error {
 
 	for _, m := range d.view.markers {
 		badge(m.n, m.at.X, m.at.Y)
-	}
-	if d.view.note {
-		x, y := d.width-noteRight-noteW, d.height-noteBottom-noteH
-		dc.DrawRoundedRectangle(x*k, y*k, noteW*k, noteH*k, 10*k)
-		dc.SetHexColor(noteGrey)
-		dc.FillPreserve()
-		dc.SetHexColor(ink)
-		dc.SetLineWidth(1.2 * k)
-		dc.Stroke()
-		badge(noteNumber, x+noteBadge, y+noteH/2)
-		dc.SetHexColor(ink)
-		face(bold, nameSize-2)
-		dc.DrawString(noteTitle, (x+noteIn)*k, (y+noteH/2-11+baseline(nameSize-2))*k)
-		dc.SetHexColor(detailGrey)
-		face(regular, detailSize)
-		dc.DrawString(noteDetail, (x+noteIn)*k, (y+noteH/2+14+baseline(detailSize))*k)
 	}
 	if l := d.view.legend; len(l.rows) > 0 {
 		dc.DrawRoundedRectangle(l.x*k, l.y*k, l.w*k, l.height()*k, 10*k)
