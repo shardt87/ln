@@ -781,23 +781,11 @@ func (l legend) height() float64 {
 }
 
 // What is known about the cable at an interface: what it is, and a line of
-// detail. The table is empty here, which leaves the cable lists off the
-// drawings; a file added to the package can fill it in its init.
+// detail. The table is empty here, which leaves the captions off the
+// close-ups; a file added to the package can fill it in its init.
 type cableNote struct{ kind, detail string }
 
 var cables = map[int]cableNote{}
-
-// siteLegend lists the cable at each interface, top right of a slide.
-func siteLegend() legend {
-	const w = 400
-	l := legend{title: "Cable at each interface", x: pageWidth - 60 - w, y: 60, w: w}
-	for n := 1; n < noteNumber; n++ {
-		if c, ok := cables[n]; ok {
-			l.rows = append(l.rows, legendRow{n: n, text: c.kind})
-		}
-	}
-	return l
-}
 
 // caption is a legend of one line, for a close-up of a single interface.
 func caption(n int, x, y, w float64) legend {
@@ -1321,7 +1309,6 @@ func main() {
 	// The same site with the cable picked out, sized for a slide.
 	v := siteView()
 	v.spread = 0.88
-	v.legend = siteLegend()
 	write(s.render(cam, v, pageWidth, pageHeight, onSlide, 0.04), "microgrid-cables", options{annotated: true, cabled: true})
 
 	// The close-ups, from the same direction and much nearer.
