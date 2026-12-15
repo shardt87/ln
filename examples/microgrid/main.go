@@ -893,14 +893,19 @@ func (s *site) render(cam camera, v view, width, height float64, fit frame, step
 	return d
 }
 
+// The colours of the badges and of the cables. A file added to the package
+// can change them in its init.
+var (
+	badgeColour = "#2E7D32"
+	cableColour = "#F0801A"
+)
+
 // Colours and sizes of the annotations, in page units.
 const (
 	ink         = "#141414"
 	inkLevel    = 0x14 / 255.0 // the same grey, for where opacity is needed
-	badgeGreen  = "#2E7D32"
 	noteGrey    = "#F4F4F4"
 	detailGrey  = "#595959"
-	cableOrange = "#F0801A"
 	casing      = 1.3 // the dark edge on each side of a cable
 	nameSize    = 22.0
 	lineHeight  = 1.25 * nameSize
@@ -963,7 +968,7 @@ func colourOf(c cable) string {
 	if c.colour != "" {
 		return c.colour
 	}
-	return cableOrange
+	return cableColour
 }
 
 // What goes on a drawing when it is written out.
@@ -998,7 +1003,7 @@ func (d drawing) writeSVG(name string, o options) error {
 	if o.annotated {
 		const font = `font-family="Arial, Helvetica, sans-serif"`
 		badge := func(n int, x, y float64) {
-			fmt.Fprintf(&b, `<circle cx="%.2f" cy="%.2f" r="%g" fill="%s" stroke="#fff" stroke-width="2"/>`, x, y, badgeRadius, badgeGreen)
+			fmt.Fprintf(&b, `<circle cx="%.2f" cy="%.2f" r="%g" fill="%s" stroke="#fff" stroke-width="2"/>`, x, y, badgeRadius, badgeColour)
 			fmt.Fprintf(&b, `<text x="%.2f" y="%.2f" fill="#fff" font-size="%g" font-weight="bold" text-anchor="middle">%d</text>`+"\n",
 				x, y+baseline(badgeSize), badgeSize, n)
 		}
@@ -1131,7 +1136,7 @@ func (d drawing) writePNG(name string, o options, k float64) error {
 	}
 	badge := func(n int, x, y float64) {
 		dc.DrawCircle(x*k, y*k, badgeRadius*k)
-		dc.SetHexColor(badgeGreen)
+		dc.SetHexColor(badgeColour)
 		dc.FillPreserve()
 		dc.SetRGB(1, 1, 1)
 		dc.SetLineWidth(2 * k)
@@ -1214,7 +1219,7 @@ const pageWidth, pageHeight = 1920.0, 1080.0
 
 var (
 	whole   = frame{60, 60, pageWidth - 60, pageHeight - 60, 0.5}
-	onSlide = frame{56, 214, pageWidth - 56, pageHeight - 36, 0.5}
+	onSlide = frame{56, 240, pageWidth - 56, pageHeight - 36, 0.5}
 )
 
 // An extra is a further drawing, of a model of its own.

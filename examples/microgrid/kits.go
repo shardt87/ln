@@ -225,7 +225,7 @@ func feederKit(eye vec) (*site, view) {
 		{"Cut to length\nfor this run", vec{10.4, runY - spacing, level}, 60, 130},
 		{"One reel for\neach genset", vec{reelX + 1.12, reelY - 0.3, 0.5}, 150, 40},
 	}
-	v.legend = caption(6, 96, 226, 600)
+	v.legend = caption(6, 60, 226, 600)
 	return s, v
 }
 
